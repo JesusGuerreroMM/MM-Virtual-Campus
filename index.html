@@ -421,18 +421,9 @@
             <label class="block font-bold text-slate-700 mb-1" data-i18n="subject_name_label">Nombre de la Asignatura</label>
             <input id="subject-name" type="text" required data-i18n-placeholder="subject_example_placeholder" placeholder="Ej: Calculus" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-semibold outline-none focus:border-marymount-sky" />
           </div>
-          <div class="grid grid-cols-2 gap-2">
-            <div>
-              <label class="block font-bold text-slate-700 mb-1" data-i18n="th_periods_week">Periodos / Semana</label>
-              <input id="subject-hours" type="number" min="1" max="15" value="4" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-extrabold outline-none focus:border-marymount-sky" />
-            </div>
-            <div>
-              <label class="block font-bold text-slate-700 mb-1" data-i18n="th_language">Idioma</label>
-              <select id="subject-language" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-semibold bg-white outline-none focus:border-marymount-sky">
-                <option value="Inglés" data-i18n="lang_english_opt">Inglés</option>
-                <option value="Español" data-i18n="lang_spanish_opt">Español</option>
-              </select>
-            </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1" data-i18n="th_periods_week">Periodos / Semana</label>
+            <input id="subject-hours" type="number" min="1" max="15" value="4" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-extrabold outline-none focus:border-marymount-sky" />
           </div>
           <p class="text-[11px] text-slate-500 bg-sky-50 p-2.5 rounded-xl border border-sky-100" data-i18n-html="subject_types_hint">
             <strong>TIPO 1:</strong> &le; 2 periodos/sem (10% Disp + 90% Eval).<br />
@@ -456,7 +447,6 @@
                 <th class="py-2.5 px-3" data-i18n="th_subject">Asignatura</th>
                 <th class="py-2.5 px-3 text-center" data-i18n="th_periods_week">Periodos/Sem</th>
                 <th class="py-2.5 px-3 text-center" data-i18n="th_eval_type">Tipo Evaluación</th>
-                <th class="py-2.5 px-3 text-center" data-i18n="th_language">Idioma</th>
                 <th class="py-2.5 px-3 text-right" data-i18n="th_actions">Acciones</th>
               </tr>
             </thead>
@@ -1024,18 +1014,9 @@
           <label class="block font-bold text-slate-700 mb-1" data-i18n="subject_name_label">Nombre de la Asignatura</label>
           <input id="edit-subject-name" type="text" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-semibold outline-none focus:border-marymount-sky" />
         </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block font-bold text-slate-700 mb-1" data-i18n="th_periods_week">Periodos / Semana</label>
-            <input id="edit-subject-hours" type="number" min="1" max="15" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-extrabold outline-none focus:border-marymount-sky" />
-          </div>
-          <div>
-            <label class="block font-bold text-slate-700 mb-1" data-i18n="class_language_label">Idioma de la Clase</label>
-            <select id="edit-subject-language" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-semibold bg-white outline-none focus:border-marymount-sky">
-              <option value="Inglés" data-i18n="lang_english_opt">Inglés</option>
-              <option value="Español" data-i18n="lang_spanish_opt">Español</option>
-            </select>
-          </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1" data-i18n="th_periods_week">Periodos / Semana</label>
+          <input id="edit-subject-hours" type="number" min="1" max="15" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-extrabold outline-none focus:border-marymount-sky" />
         </div>
         <p class="text-[11px] text-slate-500 bg-sky-50 p-2.5 rounded-xl border border-sky-100" data-i18n-html="edit_subject_hint">
           Al cambiar los periodos semanales entre <strong>&le; 2h (TIPO 1)</strong> y <strong>&gt; 2h (TIPO 2)</strong>, se actualizarán automáticamente las clases asociadas.
@@ -1925,18 +1906,37 @@
         if (msgEl) msgEl.textContent = message;
         modal.classList.remove("hidden");
 
+        // Quitar foco de cualquier botón o input previo para evitar doble disparo al pulsar Enter
+        if (document.activeElement instanceof HTMLElement) {
+          document.activeElement.blur();
+        }
+        setTimeout(() => okBtn.focus(), 20);
+
         const cleanup = (result) => {
           modal.classList.add("hidden");
           okBtn.removeEventListener("click", onOk);
           cancelBtn.removeEventListener("click", onCancel);
+          document.removeEventListener("keydown", onKeydown, true);
           resolve(result);
         };
 
         const onOk = () => cleanup(true);
         const onCancel = () => cleanup(false);
+        const onKeydown = (ev) => {
+          if (ev.key === "Enter") {
+            ev.preventDefault();
+            ev.stopPropagation();
+            cleanup(true);
+          } else if (ev.key === "Escape") {
+            ev.preventDefault();
+            ev.stopPropagation();
+            cleanup(false);
+          }
+        };
 
         okBtn.addEventListener("click", onOk);
         cancelBtn.addEventListener("click", onCancel);
+        document.addEventListener("keydown", onKeydown, true);
       });
     }
 
@@ -2792,15 +2792,11 @@
             const teacher = campusDB.get("users", cls.teacherEmail);
             const sub = campusDB.get("subjects", cls.subjectId);
             const hours = Number(sub?.weeklyHours ?? cls.weeklyHours ?? 2);
-            const classLangRaw = sub?.language || cls.language || "Inglés";
-            const classLangDisplay =
-              classLangRaw === "Español" ? t("lang_spanish_opt") : t("lang_english_opt");
             const typePrefix = sessionState.lang === "en" ? "TYPE" : "TIPO";
             const wkUnit = sessionState.lang === "en" ? "h/wk" : "h/sem";
             document.getElementById("classroom-header-type-badge").textContent =
               hours > 2 ? `${typePrefix} 2 (${hours}${wkUnit})` : `${typePrefix} 1 (${hours}${wkUnit})`;
-            const langWord = sessionState.lang === "en" ? "Language" : "Idioma";
-            document.getElementById("classroom-header-meta").textContent = `${langWord}: ${classLangDisplay} • Prof. ${
+            document.getElementById("classroom-header-meta").textContent = `Prof. ${
               teacher ? formatPersonFirstLast(teacher) : cls.teacherEmail
             }`;
           }
@@ -3415,14 +3411,13 @@
       if (subjectsBody) {
         subjectsBody.innerHTML =
           subjects.length === 0
-            ? `<tr><td colspan="5" class="py-6 text-center text-slate-400">${escapeHTML(
+            ? `<tr><td colspan="4" class="py-6 text-center text-slate-400">${escapeHTML(
                 msg("No hay asignaturas que coincidan con el filtro.", "No subjects match the filter.")
               )}</td></tr>`
             : subjects
                 .map((s) => {
                   const hours = Number(s.weeklyHours || 2);
                   const isType2 = hours > 2;
-                  const currentLang = s.language || "Inglés";
                   return `
                   <tr class="hover:bg-slate-50">
                     <td class="py-2.5 px-3 font-extrabold text-slate-800">${escapeHTML(s.name)}</td>
@@ -3446,16 +3441,6 @@
                       }">
                         ${isType2 ? escapeHTML(t("type_2_badge")) : escapeHTML(t("type_1_badge"))}
                       </span>
-                    </td>
-                    <td class="py-2.5 px-3 text-center">
-                      <select
-                        onchange="window.MMApp.updateSubjectField('${s.id}', 'language', this.value)"
-                        aria-label="${escapeHTML(t("th_language"))}"
-                        class="px-2.5 py-1 rounded-xl border border-slate-300 bg-white font-bold text-xs text-slate-700 outline-none focus:border-marymount-sky focus:ring-2 focus:ring-sky-100 transition cursor-pointer"
-                      >
-                        <option value="Inglés" ${currentLang === "Inglés" ? "selected" : ""}>${escapeHTML(t("lang_english_opt"))}</option>
-                        <option value="Español" ${currentLang === "Español" ? "selected" : ""}>${escapeHTML(t("lang_spanish_opt"))}</option>
-                      </select>
                     </td>
                     <td class="py-2.5 px-3 text-right space-x-1 whitespace-nowrap">
                       <button type="button" onclick="window.MMApp.openEditSubjectModal('${s.id}')" class="px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-marymount-navy font-bold">${escapeHTML(t("edit_btn"))}</button>
@@ -3647,16 +3632,13 @@
         return;
       }
 
-      const nextLanguage =
-        updates.language !== undefined ? String(updates.language) : sub.language || "Inglés";
       const nextName =
         updates.name !== undefined ? String(updates.name).trim() || sub.name : sub.name;
 
       const updatedSub = {
         ...sub,
         name: nextName,
-        weeklyHours: nextHours,
-        language: nextLanguage
+        weeklyHours: nextHours
       };
       await campusDB.put("subjects", updatedSub, { silent: true });
 
@@ -3668,8 +3650,7 @@
         const updatedClassrooms = relatedClassrooms.map((c) => ({
           ...c,
           subjectName: nextName,
-          weeklyHours: nextHours,
-          language: nextLanguage
+          weeklyHours: nextHours
         }));
         await campusDB.bulkPut("classrooms", updatedClassrooms, { silent: true });
 
@@ -3731,7 +3712,6 @@
       document.getElementById("edit-subject-id").value = sub.id;
       document.getElementById("edit-subject-name").value = sub.name || "";
       document.getElementById("edit-subject-hours").value = Number(sub.weeklyHours || 2);
-      document.getElementById("edit-subject-language").value = sub.language || "Inglés";
       document.getElementById("modal-edit-subject")?.classList.remove("hidden");
     }
 
@@ -3977,8 +3957,6 @@
                   const studentCount = campusDB
                     .getAll("users")
                     .filter((u) => u.role === "student" && u.sectionId === c.sectionId).length;
-                  const langDisplay =
-                    (c.language || "Inglés") === "Español" ? t("lang_spanish_opt") : t("lang_english_opt");
                   return `
                   <div class="p-4 rounded-2xl border border-slate-200 bg-white hover:shadow-md transition flex flex-col justify-between gap-3 ${st.accent}">
                     <div onclick="window.MMApp.openClassroom('${c.id}')" class="cursor-pointer space-y-1.5">
@@ -3987,7 +3965,6 @@
                         <span class="text-[10px] font-bold text-slate-400">${studentCount} ${escapeHTML(t("students_short"))}</span>
                       </div>
                       <h4 class="font-black text-sm text-slate-900 pt-1">${escapeHTML(c.subjectName)}</h4>
-                      <p class="text-[11px] text-slate-500">${escapeHTML(langDisplay)}</p>
                     </div>
                     <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px]">
                       <button type="button" onclick="window.MMApp.openClassroom('${c.id}')" class="font-extrabold text-marymount-blue hover:underline flex items-center gap-1">
@@ -4336,18 +4313,14 @@
       const teacher = campusDB.get("users", cls.teacherEmail);
       const sub = campusDB.get("subjects", cls.subjectId);
       const hours = Number(sub?.weeklyHours ?? cls.weeklyHours ?? 2);
-      const classLangRaw = sub?.language || cls.language || "Inglés";
-      const classLangDisplay =
-        classLangRaw === "Español" ? t("lang_spanish_opt") : t("lang_english_opt");
       const typePrefix = sessionState.lang === "en" ? "TYPE" : "TIPO";
       const wkUnit = sessionState.lang === "en" ? "h/wk" : "h/sem";
-      const langWord = sessionState.lang === "en" ? "Language" : "Idioma";
 
       document.getElementById("classroom-header-title").textContent = cls.subjectName;
       document.getElementById("classroom-header-section-pill").innerHTML = renderSectionPill(cls.sectionName);
       document.getElementById("classroom-header-type-badge").textContent =
         hours > 2 ? `${typePrefix} 2 (${hours}${wkUnit})` : `${typePrefix} 1 (${hours}${wkUnit})`;
-      document.getElementById("classroom-header-meta").textContent = `${langWord}: ${classLangDisplay} • Prof. ${
+      document.getElementById("classroom-header-meta").textContent = `Prof. ${
         teacher ? formatPersonFirstLast(teacher) : cls.teacherEmail
       }`;
 
@@ -4566,9 +4539,13 @@
         )
         .sort(compareStudentsByLastNameAsc);
 
+      const flexGb = ensureClassroomGradebook(cls.id, "flex");
+      const flexEmails = new Set((flexGb.studentEmails || []).map(normalizeEmail));
+
       if (scope === "flex") {
-        const flexEmails = new Set((gb.studentEmails || []).map(normalizeEmail));
         students = students.filter((st) => flexEmails.has(normalizeEmail(st.email)));
+      } else {
+        students = students.filter((st) => !flexEmails.has(normalizeEmail(st.email)));
       }
 
       const trims =
@@ -4586,9 +4563,18 @@
       }
 
       if (students.length === 0) {
-        container.innerHTML = `<div class="p-8 text-center text-xs text-slate-400">${escapeHTML(
-          t("no_students_enrolled")
-        )}</div>`;
+        if (scope === "regular" && flexEmails.size > 0 && !searchVal) {
+          container.innerHTML = `<div class="p-8 text-center text-xs text-slate-500">${escapeHTML(
+            msg(
+              "Todos los estudiantes matriculados en este salón están asignados a Notas - Flexibilización.",
+              "All students enrolled in this section are assigned to Grades - Differentiated."
+            )
+          )}</div>`;
+        } else {
+          container.innerHTML = `<div class="p-8 text-center text-xs text-slate-400">${escapeHTML(
+            t("no_students_enrolled")
+          )}</div>`;
+        }
         return;
       }
 
@@ -4731,6 +4717,8 @@
               (li.evaluations || []).forEach((ev) => {
                 const cellKey = `${ts.trim.id}__${li.id}__${ev.id}`;
                 const val = sScores[cellKey] ?? "";
+                const displayVal = val !== "" ? formatInstitutionalGrade(val) : "";
+                const cellTip = val !== "" ? formatExactGradeTooltip(val) : "";
                 addToClassStat(cellKey, val);
                 const cIdx = colIndex++;
                 cells += `<td class="p-0 border-r border-b border-slate-200 text-center">
@@ -4739,7 +4727,8 @@
                       ? `<input
                           type="text"
                           inputmode="decimal"
-                          value="${escapeHTML(val)}"
+                          value="${escapeHTML(displayVal)}"
+                          ${cellTip ? `title="${escapeHTML(cellTip)}"` : ""}
                           data-gb-scope="${scope}"
                           data-gb-row="${rowIndex}"
                           data-gb-col="${cIdx}"
@@ -4753,9 +4742,11 @@
                             roundInstitutionalGrade(val)
                           )}"
                         />`
-                      : `<span class="inline-block py-0.5 font-mono text-xs font-extrabold ${getGradeColorClass(
+                      : `<span ${
+                          cellTip ? `title="${escapeHTML(cellTip)}"` : ""
+                        } class="inline-block py-0.5 font-mono text-xs font-extrabold ${getGradeColorClass(
                           roundInstitutionalGrade(val)
-                        )}">${val !== "" ? escapeHTML(val) : "—"}</span>`
+                        )}">${displayVal !== "" ? escapeHTML(displayVal) : "—"}</span>`
                   }
                 </td>`;
               });
@@ -4770,6 +4761,8 @@
                 liDispVal = sScores[`${ts.trim.id}__disp`];
               }
               liDispVal = liDispVal ?? "";
+              const liDispDisplay = liDispVal !== "" ? formatInstitutionalGrade(liDispVal) : "";
+              const liDispTip = liDispVal !== "" ? formatExactGradeTooltip(liDispVal) : "";
               addToClassStat(liDispKey, liDispVal);
               const dispCIdx = colIndex++;
               cells += `<td class="p-0 border-r border-b border-emerald-200 bg-emerald-50/20 text-center">
@@ -4778,7 +4771,8 @@
                     ? `<input
                         type="text"
                         inputmode="decimal"
-                        value="${escapeHTML(liDispVal)}"
+                        value="${escapeHTML(liDispDisplay)}"
+                        ${liDispTip ? `title="${escapeHTML(liDispTip)}"` : ""}
                         data-gb-scope="${scope}"
                         data-gb-row="${rowIndex}"
                         data-gb-col="${dispCIdx}"
@@ -4792,9 +4786,11 @@
                           roundInstitutionalGrade(liDispVal)
                         )}"
                       />`
-                    : `<span class="inline-block py-0.5 font-mono text-xs font-extrabold ${getGradeColorClass(
+                    : `<span ${
+                        liDispTip ? `title="${escapeHTML(liDispTip)}"` : ""
+                      } class="inline-block py-0.5 font-mono text-xs font-extrabold ${getGradeColorClass(
                         roundInstitutionalGrade(liDispVal)
-                      )}">${liDispVal !== "" ? escapeHTML(liDispVal) : "—"}</span>`
+                      )}">${liDispDisplay !== "" ? escapeHTML(liDispDisplay) : "—"}</span>`
                 }
               </td>`;
 
@@ -4813,6 +4809,8 @@
             if (isType2) {
               const trimKey = `${ts.trim.id}__trim`;
               const tVal = sScores[trimKey] ?? "";
+              const tDisplay = tVal !== "" ? formatInstitutionalGrade(tVal) : "";
+              const tTip = tVal !== "" ? formatExactGradeTooltip(tVal) : "";
               addToClassStat(trimKey, tVal);
               const tCIdx = colIndex++;
               cells += `<td class="p-0 border-r border-b border-amber-200 bg-amber-50/20 text-center">
@@ -4821,7 +4819,8 @@
                     ? `<input
                         type="text"
                         inputmode="decimal"
-                        value="${escapeHTML(tVal)}"
+                        value="${escapeHTML(tDisplay)}"
+                        ${tTip ? `title="${escapeHTML(tTip)}"` : ""}
                         data-gb-scope="${scope}"
                         data-gb-row="${rowIndex}"
                         data-gb-col="${tCIdx}"
@@ -4835,9 +4834,11 @@
                           roundInstitutionalGrade(tVal)
                         )}"
                       />`
-                    : `<span class="inline-block py-0.5 font-mono text-xs font-extrabold ${getGradeColorClass(
+                    : `<span ${
+                        tTip ? `title="${escapeHTML(tTip)}"` : ""
+                      } class="inline-block py-0.5 font-mono text-xs font-extrabold ${getGradeColorClass(
                         roundInstitutionalGrade(tVal)
-                      )}">${tVal !== "" ? escapeHTML(tVal) : "—"}</span>`
+                      )}">${tDisplay !== "" ? escapeHTML(tDisplay) : "—"}</span>`
                 }
               </td>`;
             }
@@ -5019,20 +5020,28 @@
                           ${(li.evaluations || [])
                             .map((ev) => {
                               const val = sScores[`${tr.id}__${li.id}__${ev.id}`];
-                              return `<span class="px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 text-[11px] font-bold">
+                              const hasVal = val !== undefined && val !== null && val !== "";
+                              const evTip = hasVal ? formatExactGradeTooltip(val) : "";
+                              return `<span ${
+                                evTip ? `title="${escapeHTML(evTip)}"` : ""
+                              } class="px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 text-[11px] font-bold">
                                 ${escapeHTML(ev.name)}: <strong class="font-mono ${getGradeColorClass(
                                 roundInstitutionalGrade(val)
-                              )}">${
-                                val !== undefined && val !== "" ? escapeHTML(val) : "—"
-                              }</strong>
+                              )}">${hasVal ? formatInstitutionalGrade(val) : "—"}</strong>
                               </span>`;
                             })
                             .join("")}
-                          <span class="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-[11px] font-bold">
+                          <span ${
+                            dispVal !== undefined && dispVal !== null && dispVal !== ""
+                              ? `title="${escapeHTML(formatExactGradeTooltip(dispVal))}"`
+                              : ""
+                          } class="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-[11px] font-bold">
                             ${escapeHTML(t("disp_col"))}: <strong class="font-mono ${getGradeColorClass(
                         roundInstitutionalGrade(dispVal)
                       )}">${
-                        dispVal !== undefined && dispVal !== "" ? escapeHTML(dispVal) : "—"
+                        dispVal !== undefined && dispVal !== null && dispVal !== ""
+                          ? formatInstitutionalGrade(dispVal)
+                          : "—"
                       }</strong>
                           </span>
                         </div>
@@ -5043,12 +5052,20 @@
                 ${
                   calc.isType2
                     ? `<div class="flex flex-wrap gap-3 text-xs pt-1">
-                        <span class="px-3 py-1 rounded-xl bg-amber-50 border border-amber-200 font-bold">
+                        <span ${
+                          trRes.trimExamVal !== null && trRes.trimExamVal !== undefined
+                            ? `title="${escapeHTML(formatExactGradeTooltip(trRes.trimExamVal))}"`
+                            : ""
+                        } class="px-3 py-1 rounded-xl bg-amber-50 border border-amber-200 font-bold">
                           ${escapeHTML(t("trimester_exam_col"))} (${
                         gb.weights?.trimesterExam ?? 25
                       }%): <strong class="font-mono ${getGradeColorClass(
                         roundInstitutionalGrade(trRes.trimExamVal)
-                      )}">${trRes.trimExamVal ?? "—"}</strong>
+                      )}">${
+                        trRes.trimExamVal !== null && trRes.trimExamVal !== undefined
+                          ? formatInstitutionalGrade(trRes.trimExamVal)
+                          : "—"
+                      }</strong>
                         </span>
                       </div>`
                     : ""
@@ -5081,13 +5098,24 @@
       const storeName = scope === "flex" ? "flex_gradebooks" : "gradebooks";
       const studentEmail = normalizeEmail(inputEl.getAttribute("data-gb-student"));
       const cellKey = inputEl.getAttribute("data-gb-key");
-      const val = parseValidScoreValue(inputEl.value);
+      const rawTyped = String(inputEl.value ?? "").trim();
 
       const gb = ensureClassroomGradebook(clsId, scope);
       const prevRaw = gb.scores?.[studentEmail]?.[cellKey];
       const prevVal = prevRaw === undefined || prevRaw === null ? "" : String(prevRaw);
+      const prevDisplay = prevVal !== "" ? formatInstitutionalGrade(prevVal) : "";
 
-      inputEl.value = val;
+      // Si el usuario no modificó el entero mostrado y el valor exacto previo existe, conservar el valor exacto
+      if (rawTyped === prevDisplay && prevVal !== "") {
+        inputEl.value = prevDisplay;
+        applyGradeColorToElement(inputEl, prevVal);
+        return;
+      }
+
+      const val = parseValidScoreValue(rawTyped);
+      const displayVal = val !== "" ? formatInstitutionalGrade(val) : "";
+
+      inputEl.value = displayVal;
       applyGradeColorToElement(inputEl, val);
 
       // Si el valor no cambió respecto al almacenado, abortar por completo escritura y bloqueo
@@ -5252,11 +5280,12 @@
           );
           if (!inp) return;
           const val = parseValidScoreValue(rawCell);
+          const displayVal = val !== "" ? formatInstitutionalGrade(val) : "";
           const stEmail = normalizeEmail(inp.getAttribute("data-gb-student"));
           const key = inp.getAttribute("data-gb-key");
           const prevVal = gb.scores?.[stEmail]?.[key] ?? "";
 
-          inp.value = val;
+          inp.value = displayVal;
           applyGradeColorToElement(inp, val);
 
           if (String(val) !== String(prevVal)) {
@@ -6341,6 +6370,9 @@
         }
       }
 
+      const requiredRounded = requiredScore !== null ? roundInstitutionalGrade(requiredScore) : null;
+      const requiredExactTip = requiredScore !== null ? formatExactGradeTooltip(requiredScore) : "";
+
       const modelText = calc.isType2
         ? `${gb.weights?.disposition ?? 10}% ${t("disp_col")} + ${gb.weights?.exams ?? 65}% Eval + ${
             gb.weights?.trimesterExam ?? 25
@@ -6453,21 +6485,25 @@
                   <span class="block text-[10px] font-extrabold uppercase text-sky-300">${escapeHTML(
                     t("calc_required_score")
                   )}</span>
-                  <span class="text-2xl font-mono font-black mt-1 inline-block ${
-                    requiredScore !== null && requiredScore > 100
+                  <span ${
+                    requiredExactTip ? `title="${escapeHTML(requiredExactTip)}"` : ""
+                  } class="text-2xl font-mono font-black mt-1 inline-block ${
+                    requiredRounded !== null && requiredRounded > 100
                       ? "text-rose-300"
-                      : requiredScore !== null && requiredScore <= 0
+                      : requiredRounded !== null && requiredRounded <= 0
                       ? "text-emerald-300"
                       : "text-white"
-                  }">${requiredScore !== null ? requiredScore.toFixed(1) : "—"}</span>
+                  }">${requiredRounded !== null ? String(requiredRounded) : "—"}</span>
                 </div>
               </div>
 
               <div class="p-4 rounded-2xl border ${statusBannerClass} text-xs font-bold leading-relaxed">
                 <p>${escapeHTML(statusMessage)}</p>
                 ${
-                  requiredScore !== null && requiredScore > 0
-                    ? `<p class="text-lg font-mono font-black mt-1">${requiredScore.toFixed(1)} / 100</p>`
+                  requiredRounded !== null && requiredRounded > 0
+                    ? `<p ${
+                        requiredExactTip ? `title="${escapeHTML(requiredExactTip)}"` : ""
+                      } class="text-lg font-mono font-black mt-1 inline-block">${requiredRounded} / 100</p>`
                     : ""
                 }
               </div>
@@ -6475,28 +6511,44 @@
               <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2 text-xs">
                 <h4 class="font-extrabold text-marymount-navy">${escapeHTML(t("calc_breakdown_title"))}</h4>
                 <div class="flex flex-wrap gap-2 text-[11px]">
-                  <span class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 font-bold">
+                  <span ${
+                    currentExamVals.length > 0
+                      ? `title="${escapeHTML(formatExactGradeTooltip(trRes.examsAvg))}"`
+                      : ""
+                  } class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 font-bold">
                     ${currentExamVals.length} ${escapeHTML(t("registered_exams_count"))}
                     ${
                       currentExamVals.length > 0
-                        ? `(${msg("Prom", "Avg")}: <strong>${trRes.examsAvg?.toFixed(1)}</strong>)`
+                        ? `(${msg("Prom", "Avg")}: <strong>${formatInstitutionalGrade(
+                            trRes.examsAvg
+                          )}</strong>)`
                         : ""
                     }
                   </span>
                   <span class="px-2.5 py-1 rounded-lg bg-sky-50 border border-sky-200 font-bold text-marymount-navy">
                     ${pendingExams} ${escapeHTML(t("pending_exams_count"))}
                   </span>
-                  <span class="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 font-bold text-emerald-900">
+                  <span ${
+                    trRes.dispVal !== null && trRes.dispVal !== undefined
+                      ? `title="${escapeHTML(formatExactGradeTooltip(trRes.dispVal))}"`
+                      : ""
+                  } class="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 font-bold text-emerald-900">
                     ${escapeHTML(t("disp_col"))}: <strong>${
-        trRes.dispVal !== null && trRes.dispVal !== undefined ? trRes.dispVal.toFixed(1) : "—"
+        trRes.dispVal !== null && trRes.dispVal !== undefined
+          ? formatInstitutionalGrade(trRes.dispVal)
+          : "—"
       }</strong>
                   </span>
                   ${
                     calc.isType2
-                      ? `<span class="px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 font-bold text-amber-900">
+                      ? `<span ${
+                          trRes.trimExamVal !== null && trRes.trimExamVal !== undefined
+                            ? `title="${escapeHTML(formatExactGradeTooltip(trRes.trimExamVal))}"`
+                            : ""
+                        } class="px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 font-bold text-amber-900">
                           ${escapeHTML(t("trimester_exam_col"))}: <strong>${
                           trRes.trimExamVal !== null && trRes.trimExamVal !== undefined
-                            ? trRes.trimExamVal
+                            ? formatInstitutionalGrade(trRes.trimExamVal)
                             : "—"
                         }</strong>
                         </span>`
@@ -6620,8 +6672,7 @@
         e.preventDefault();
         const name = document.getElementById("subject-name").value.trim();
         const weeklyHours = Number(document.getElementById("subject-hours").value || 2);
-        const language = document.getElementById("subject-language").value;
-        await campusDB.put("subjects", { id: generateId("sub"), name, weeklyHours, language });
+        await campusDB.put("subjects", { id: generateId("sub"), name, weeklyHours });
         e.target.reset();
         renderAdminDashboard();
         showToast(msg("Asignatura guardada", "Subject saved"), "success");
@@ -6632,8 +6683,7 @@
         const subjectId = document.getElementById("edit-subject-id").value;
         const name = document.getElementById("edit-subject-name").value.trim();
         const weeklyHours = Number(document.getElementById("edit-subject-hours").value || 2);
-        const language = document.getElementById("edit-subject-language").value;
-        await applySubjectUpdates(subjectId, { name, weeklyHours, language });
+        await applySubjectUpdates(subjectId, { name, weeklyHours });
         document.getElementById("modal-edit-subject")?.classList.add("hidden");
       });
 
@@ -6674,6 +6724,7 @@
         await campusDB.put("flex_gradebooks", flexGb);
         document.getElementById("modal-manage-flex-students")?.classList.add("hidden");
         renderClassroomFlexTab();
+        renderClassroomNotasTab();
         showToast(
           msg("Estudiantes de flexibilización actualizados", "Differentiated curriculum students updated"),
           "success"
