@@ -723,15 +723,6 @@
                 <i id="gb-save-indicator-icon" class="fa-solid fa-cloud-check"></i>
                 <span id="gb-save-indicator-text">Guardado en la nube</span>
               </div>
-
-              <div id="gb-header-font-controls" class="flex items-center gap-1.5 pl-1 border-l border-slate-200">
-                <span class="text-[11px] font-bold text-slate-500 hidden xl:inline" data-i18n="exam_text_label">Texto exámenes:</span>
-                <div class="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-0.5">
-                  <button type="button" onclick="window.MMApp.setGradebookHeaderFontSize('sm')" class="px-2 py-0.5 rounded-lg text-[11px] font-extrabold hover:bg-white text-slate-700">A-</button>
-                  <button type="button" onclick="window.MMApp.setGradebookHeaderFontSize('md')" class="px-2 py-0.5 rounded-lg text-[11px] font-extrabold hover:bg-white text-slate-700">A</button>
-                  <button type="button" onclick="window.MMApp.setGradebookHeaderFontSize('lg')" class="px-2 py-0.5 rounded-lg text-[11px] font-extrabold hover:bg-white text-slate-700">A+</button>
-                </div>
-              </div>
             </div>
           </div>
 
@@ -1512,7 +1503,6 @@
         replicate_tooltip: "Copiar estructura de LIs y exámenes a otros salones",
         export_btn: "Exportar",
         export_tooltip: "Descargar sábana en Excel/CSV",
-        exam_text_label: "Texto exámenes:",
         add_material_btn: "+ Agregar Material",
         class_list_heading: "Lista de Clase",
         class_list_sub: "Formato NOMBRE APELLIDO • Orden alfabético ascendente por apellido (A–Z)",
@@ -1734,7 +1724,6 @@
         replicate_tooltip: "Copy LIs and exams structure to other sections",
         export_btn: "Export",
         export_tooltip: "Download gradebook as Excel/CSV",
-        exam_text_label: "Exam text:",
         add_material_btn: "+ Add Material",
         class_list_heading: "Class List",
         class_list_sub: "FIRST LAST format • Ascending alphabetical order by last name (A–Z)",
@@ -2645,7 +2634,6 @@
     const classroomState = {
       classroomId: null,
       activeTab: "notas",
-      gbHeaderFontSize: "md",
       calcTargetStudentEmail: "",
       calcTrimesterId: "t1",
       calcTargetPass: 70,
@@ -4479,11 +4467,6 @@
       renderClassroomNotasTab();
     }
 
-    function setGradebookHeaderFontSize(sizeKey) {
-      classroomState.gbHeaderFontSize = sizeKey;
-      renderClassroomNotasTab();
-    }
-
     function renderClassroomNotasTab() {
       const cls = campusDB.get("classrooms", classroomState.classroomId);
       if (!cls) return;
@@ -4578,12 +4561,7 @@
         return;
       }
 
-      const fontSizeClass =
-        classroomState.gbHeaderFontSize === "sm"
-          ? "text-[10px]"
-          : classroomState.gbHeaderFontSize === "lg"
-          ? "text-xs"
-          : "text-[11px]";
+      const fontSizeClass = "text-[11px]";
 
       const trimSpans = trims.map((tr) => {
         const liSpans = tr.learningIntentions.map((li) => Math.max(1, (li.evaluations || []).length) + 2);
@@ -7084,7 +7062,6 @@
       exitClassroom,
       switchClassroomTab,
       onGradebookFilterChange,
-      setGradebookHeaderFontSize,
       onScoreInputLiveColor,
       commitSingleScoreCell,
       handleGradebookKeydown,
